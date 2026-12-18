@@ -12,10 +12,10 @@
     "@interview/shared": "workspace:*",
     "bullmq": "^5.4.0",
     "drizzle-orm": "^0.45.2",
-    "fastify": "^5.8.5",
+    "fastify": "^5.12.10",
     "ioredis": "^5.3.0",
     "pg": "^8.11.0",
-    "zod": "^3.22.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/pg": "^8.11.0",

@@ -14,7 +14,7 @@ export type ReplTurnBody = z.infer<typeof ReplTurnBodySchema>;
 const ReplFollowUpTargetSchema = z.object({
   entityType: z.string().nullable().optional(),
   entityId: z.string().nullable().optional(),
-  refs: z.record(z.string()).nullable().optional(),
+  refs: z.record(z.string(), z.string()).nullable().optional(),
 });
 
 const ReplFollowUpPlanItemSchema = z.object({
