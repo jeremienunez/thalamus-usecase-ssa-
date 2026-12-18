@@ -16,7 +16,7 @@ const INJECTION_FILE = resolve(INJECTION_DIR, "injected.ts");
 const DEPCRUISE_CONFIG = resolve(REPO_ROOT, ".dependency-cruiser.js");
 const DEPCRUISE_BIN = resolve(
   REPO_ROOT,
-  "node_modules/dependency-cruiser/bin/dependency-cruise.mjs",
+  "node_modules/dependency-cruiser/bin/dependency-cruiser.mjs",
 );
 const DEPCRUISE_MAX_BUFFER = 256 * 1024 * 1024;
 const ARCH_GUARD_TIMEOUT_MS = 30_000;

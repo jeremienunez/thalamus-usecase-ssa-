@@ -9,31 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ThalamusRouteImport } from './routes/thalamus'
-import { Route as SweepRouteImport } from './routes/sweep'
-import { Route as OpsRouteImport } from './routes/ops'
-import { Route as FishRouteImport } from './routes/fish'
-import { Route as ConfigRouteImport } from './routes/config'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConfigRouteImport } from './routes/config'
+import { Route as FishRouteImport } from './routes/fish'
+import { Route as OpsRouteImport } from './routes/ops'
+import { Route as SweepRouteImport } from './routes/sweep'
+import { Route as ThalamusRouteImport } from './routes/thalamus'
 
-const ThalamusRoute = ThalamusRouteImport.update({
-  id: '/thalamus',
-  path: '/thalamus',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SweepRoute = SweepRouteImport.update({
-  id: '/sweep',
-  path: '/sweep',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OpsRoute = OpsRouteImport.update({
-  id: '/ops',
-  path: '/ops',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FishRoute = FishRouteImport.update({
-  id: '/fish',
-  path: '/fish',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfigRoute = ConfigRouteImport.update({
@@ -41,9 +26,24 @@ const ConfigRoute = ConfigRouteImport.update({
   path: '/config',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const FishRoute = FishRouteImport.update({
+  id: '/fish',
+  path: '/fish',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpsRoute = OpsRouteImport.update({
+  id: '/ops',
+  path: '/ops',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SweepRoute = SweepRouteImport.update({
+  id: '/sweep',
+  path: '/sweep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThalamusRoute = ThalamusRouteImport.update({
+  id: '/thalamus',
+  path: '/thalamus',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -91,32 +91,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/thalamus': {
-      id: '/thalamus'
-      path: '/thalamus'
-      fullPath: '/thalamus'
-      preLoaderRoute: typeof ThalamusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sweep': {
-      id: '/sweep'
-      path: '/sweep'
-      fullPath: '/sweep'
-      preLoaderRoute: typeof SweepRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ops': {
-      id: '/ops'
-      path: '/ops'
-      fullPath: '/ops'
-      preLoaderRoute: typeof OpsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fish': {
-      id: '/fish'
-      path: '/fish'
-      fullPath: '/fish'
-      preLoaderRoute: typeof FishRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/config': {
@@ -126,11 +105,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/fish': {
+      id: '/fish'
+      path: '/fish'
+      fullPath: '/fish'
+      preLoaderRoute: typeof FishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ops': {
+      id: '/ops'
+      path: '/ops'
+      fullPath: '/ops'
+      preLoaderRoute: typeof OpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sweep': {
+      id: '/sweep'
+      path: '/sweep'
+      fullPath: '/sweep'
+      preLoaderRoute: typeof SweepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/thalamus': {
+      id: '/thalamus'
+      path: '/thalamus'
+      fullPath: '/thalamus'
+      preLoaderRoute: typeof ThalamusRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
