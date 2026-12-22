@@ -102,11 +102,14 @@ export class KgViewService {
 
     const neighbourhoodNodes = [...seen].map(
       (id) =>
-        nodesById.get(id) ?? {
+        nodesById.get(id) ??
+        // Unknown ids keep the identity-only placeholder node (zod 4 infers
+        // KgNode fields as required; zod 3 left them optional without strict).
+        ({
           id,
           label: id,
           class: "ConjunctionEvent" as const,
-        },
+        } as KgNode),
     );
 
     const neighbourhoodEdges = [...selectedEdges.values()].filter(
