@@ -248,6 +248,103 @@ describe("MissionService", () => {
     expect(second.state.running).toBe(true);
   });
 
+  describe("rapid start/stop cycles", () => {
+    const pendingFill = (id: string, satelliteId: string) =>
+      sweepRow({
+        id,
+        resolutionPayload: JSON.stringify({
+          actions: [
+            { kind: "update_field", field: "lifetime", value: null, satelliteIds: [satelliteId] },
+          ],
+        }),
+      });
+
+    beforeEach(() => {
+      (satellites.findPayloadNamesByIds as ReturnType<typeof vi.fn>).mockImplementation(
+        async (ids: bigint[]) =>
+          ids.map((id) => ({ id: String(id), name: `SAT-${id}`, norad_id: String(id) })),
+      );
+      (nano.votesAgree as ReturnType<typeof vi.fn>).mockReturnValue(true);
+    });
+
+    it("plans a single mission when two starts overlap", async () => {
+      (sweepRepo.list as ReturnType<typeof vi.fn>).mockResolvedValue({
+        rows: [pendingFill("keep", "10")],
+      });
+      (nano.singleVote as ReturnType<typeof vi.fn>).mockResolvedValue(okVote(12, 0.8));
+
+      const [first, second] = await Promise.all([svc.start({}), svc.start({})]);
+      await settleMission();
+
+      expect(first.alreadyRunning).toBeUndefined();
+      expect(second.alreadyRunning).toBe(true);
+      expect(sweepRepo.list).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("stays stopped when stop is called while the mission is still planning", async () => {
+      let releaseListing: (listing: { rows: GenericSuggestionRow[] }) => void = () => undefined;
+      (sweepRepo.list as ReturnType<typeof vi.fn>).mockReturnValue(
+        new Promise((resolve) => {
+          releaseListing = resolve;
+        }),
+      );
+
+      const starting = svc.start({});
+      svc.stop();
+      releaseListing({ rows: [pendingFill("keep", "10")] });
+      const started = await starting;
+      await settleMission();
+
+      expect(started.state.running).toBe(false);
+      expect(nano.singleVote).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("can start again after a planning failure", async () => {
+      (sweepRepo.list as ReturnType<typeof vi.fn>)
+        .mockRejectedValueOnce(new Error("redis offline"))
+        .mockResolvedValueOnce({ rows: [pendingFill("keep", "10")] });
+      (nano.singleVote as ReturnType<typeof vi.fn>).mockResolvedValue(okVote(12, 0.8));
+
+      await expect(svc.start({})).rejects.toThrow("redis offline");
+      const retry = await svc.start({});
+
+      expect(retry.alreadyRunning).toBeUndefined();
+      expect(retry.state).toMatchObject({ running: true, total: 1 });
+    });
+
+    it("keeps a stopped mission's last task out of the next mission and runs one task at a time", async () => {
+      let releaseOldVote: (vote: NanoResult) => void = () => undefined;
+      (sweepRepo.list as ReturnType<typeof vi.fn>)
+        .mockResolvedValueOnce({ rows: [pendingFill("old", "10")] })
+        .mockResolvedValueOnce({ rows: [pendingFill("new", "20")] });
+      (nano.singleVote as ReturnType<typeof vi.fn>)
+        .mockReturnValueOnce(
+          new Promise<NanoResult>((resolve) => {
+            releaseOldVote = resolve;
+          }),
+        )
+        .mockResolvedValue(okVote(12, 0.8));
+
+      await svc.start({});
+      svc.stop();
+      await svc.start({});
+      await settleMission();
+      const votesWhileOldTaskRuns = (nano.singleVote as ReturnType<typeof vi.fn>).mock.calls.length;
+
+      releaseOldVote(okVote(12, 0.8));
+      await flushAsync(12);
+      const afterOldTask = svc.publicState();
+      await settleMission();
+
+      expect(votesWhileOldTaskRuns).toBe(1);
+      expect(afterOldTask).toMatchObject({ running: true, total: 1, completed: 0, filled: 0 });
+      expect(svc.publicState()).toMatchObject({ running: false, total: 1, completed: 1, filled: 1 });
+      expect(svc.publicState().recent.map((task) => task.suggestionId)).toEqual(["new"]);
+    });
+  });
+
   it("marks a task filled on agreeing votes and writes the enrichment side effects", async () => {
     (sweepRepo.list as ReturnType<typeof vi.fn>).mockResolvedValue({
       rows: [
