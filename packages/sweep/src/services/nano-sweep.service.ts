@@ -9,26 +9,32 @@
 
 import { randomUUID } from "node:crypto";
 import { createLogger } from "@interview/shared/observability";
-import type { DomainAuditProvider, GenericInsertSuggestion } from "../ports";
+import type {
+  AuditUsage,
+  DomainAuditProvider,
+  GenericInsertSuggestion,
+} from "../ports";
 
 const logger = createLogger("nano-sweep");
 
 /**
  * Reported by NanoSweepService.sweep for completion callbacks + the admin
- * reporter. Post-refactor, fields sourced from the audit provider are
- * filled at best-effort: suggestionsStored is authoritative, the rest
- * are provider-specific and zero-filled when the port doesn't expose them.
+ * reporter. `suggestionsStored` and `wallTimeMs` are measured here; the usage
+ * fields come from the audit provider and are `null` when it does not report
+ * them, so a dashboard never reads "unknown" as zero.
  */
-export interface SweepResult {
-  totalOperatorCountries: number;
-  totalCalls: number;
-  successCalls: number;
+export interface SweepResult extends AuditUsage {
   suggestionsStored: number;
   wallTimeMs: number;
-  estimatedCost: number;
 }
 
 export type SweepCompleteCallback = (result: SweepResult) => Promise<void>;
+
+const UNKNOWN_USAGE: AuditUsage = {
+  totalCalls: null,
+  successCalls: null,
+  estimatedCost: null,
+};
 
 // ─── NanoSweepService façade ─────────────────────────────────────────
 
@@ -75,11 +81,15 @@ export class NanoSweepService {
   ): Promise<SweepResult> {
     const cycleId = randomUUID();
     const start = Date.now();
+    let usage = UNKNOWN_USAGE;
     const candidates = await this.deps.audit.runAudit({
       cycleId,
       mode,
       limit,
       target,
+      reportUsage: (reported) => {
+        usage = reported;
+      },
     });
 
     let stored = 0;
@@ -93,12 +103,9 @@ export class NanoSweepService {
     }
 
     const result: SweepResult = {
-      totalOperatorCountries: 0, // provider-specific; no longer engine-visible
-      totalCalls: 0,
-      successCalls: 0,
+      ...usage,
       suggestionsStored: stored,
       wallTimeMs: Date.now() - start,
-      estimatedCost: 0,
     };
 
     for (const cb of this.onCompleteCallbacks) {
@@ -110,7 +117,7 @@ export class NanoSweepService {
     }
 
     logger.info(
-      { cycleId, mode, stored, ms: result.wallTimeMs },
+      { cycleId, mode, stored, ms: result.wallTimeMs, ...usage },
       "nano sweep complete",
     );
 

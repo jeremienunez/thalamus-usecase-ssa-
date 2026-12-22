@@ -9,6 +9,17 @@
  * NanoSweepService.sweep(limit, mode) façade can forward them unchanged.
  */
 
+/**
+ * What one audit pass consumed. `null` means "the provider cannot tell", which
+ * is not the same as zero.
+ */
+export interface AuditUsage {
+  totalCalls: number | null;
+  successCalls: number | null;
+  /** USD. */
+  estimatedCost: number | null;
+}
+
 export interface AuditCycleContext {
   /** Correlation id for logging + tracing across the audit wave. */
   cycleId: string;
@@ -35,6 +46,12 @@ export interface AuditCycleContext {
     reasonCodes?: string[];
     parentCycleId?: string;
   };
+
+  /**
+   * Optional usage sink. A pack that knows what the pass consumed calls it
+   * once before `runAudit` settles; otherwise the engine reports "unknown".
+   */
+  reportUsage?: (usage: AuditUsage) => void;
 }
 
 export interface AuditCandidate {

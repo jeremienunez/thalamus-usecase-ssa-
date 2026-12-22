@@ -91,3 +91,26 @@ describe("SsaAuditProvider nullScan: severity boundaries", () => {
     expect(c!.domainFields.severity).toBe("info");
   });
 });
+
+describe("SsaAuditProvider nullScan: usage", () => {
+  it("reports a measured zero because the scan makes no LLM call", async () => {
+    // Why: `null` means "unknown" in AuditUsage. The deterministic scan does
+    // know its usage, so it must not be reported as unknown.
+    const nano = makeEmptyCaller();
+    const provider = new SsaAuditProvider({
+      satelliteRepo: fakeSatellitePort(),
+      sweepRepo: fakeSweepRepo(),
+      nanoCaller: nano.caller,
+    });
+    const reportUsage = vi.fn();
+
+    await provider.runAudit({ ...ctxNullScan(), reportUsage });
+
+    expect(reportUsage).toHaveBeenCalledTimes(1);
+    expect(reportUsage).toHaveBeenCalledWith({
+      totalCalls: 0,
+      successCalls: 0,
+      estimatedCost: 0,
+    });
+  });
+});

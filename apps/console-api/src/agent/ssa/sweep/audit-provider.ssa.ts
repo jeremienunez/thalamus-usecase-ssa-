@@ -139,6 +139,8 @@ export class SsaAuditProvider implements DomainAuditProvider {
     const targetOperatorCountryIds = parseTargetOperatorCountryIds(ctx);
 
     if (ctx.mode === "nullScan") {
+      // Deterministic SQL pass: no LLM call, so these zeros are measured.
+      ctx.reportUsage?.({ totalCalls: 0, successCalls: 0, estimatedCost: 0 });
       return this.nullScan(
         ctx.limit,
         cfg.nullScanMaxIdsPerSuggestion,
@@ -172,6 +174,13 @@ export class SsaAuditProvider implements DomainAuditProvider {
         ? this.buildBriefingRequest(batch)
         : this.buildNanoRequest(batch, feedback),
     );
+
+    ctx.reportUsage?.({
+      totalCalls: results.length,
+      successCalls: results.filter((r) => r.ok).length,
+      // NanoResponse carries no token usage, so the cost cannot be derived.
+      estimatedCost: null,
+    });
 
     const candidates: AuditCandidate[] = [];
     for (const r of results) {
