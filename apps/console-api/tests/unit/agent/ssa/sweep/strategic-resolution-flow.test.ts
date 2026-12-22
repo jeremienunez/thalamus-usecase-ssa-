@@ -143,6 +143,10 @@ describe("Strategic Sweep resolution flow", () => {
           title: "Strategic Sweep proof",
           severity: "warning",
         }),
+        context: expect.objectContaining({
+          suggestionId,
+          resolutionPayload: row!.resolutionPayload,
+        }),
       }),
     ]);
   });

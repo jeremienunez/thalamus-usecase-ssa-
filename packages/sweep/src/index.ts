@@ -22,6 +22,7 @@ export { SweepResolutionService } from "./services/sweep-resolution.service";
 // Repositories
 export { SweepRepository } from "./repositories/sweep.repository";
 export type {
+  SuggestionFeedbackContext,
   SuggestionFeedbackRow,
 } from "./repositories/sweep.repository";
 

@@ -46,10 +46,26 @@ const RESERVED_HASH_KEYS = new Set([
   DOMAIN_BLOB,
 ]);
 
+/**
+ * The suggestion as it stood when the reviewer decided, so the decision can be
+ * traced and replayed after the suggestion hash has expired.
+ */
+export interface SuggestionFeedbackContext {
+  suggestionId: string;
+  domain: string;
+  createdAt: string;
+  reviewedAt: string;
+  resolutionStatus: string;
+  resolutionPayload: string | null;
+  simSwarmId: string | null;
+}
+
 export interface SuggestionFeedbackRow {
   wasAccepted: boolean;
   reviewerNote: string | null;
   domainFields: Record<string, unknown>;
+  /** `null` on entries written before the context was recorded. */
+  context: SuggestionFeedbackContext | null;
 }
 
 export interface SweepRepositoryOpts {
@@ -262,6 +278,15 @@ export class SweepRepository {
         wasAccepted: accepted,
         reviewerNote: reviewerNote ?? null,
         domainFields: row?.domainFields ?? {},
+        context: row && {
+          suggestionId: row.id,
+          domain: row.domain,
+          createdAt: row.createdAt,
+          reviewedAt,
+          resolutionStatus: row.resolutionStatus,
+          resolutionPayload: row.resolutionPayload,
+          simSwarmId: row.simSwarmId,
+        },
       } satisfies SuggestionFeedbackRow),
     );
     await this.redis.ltrim(FEEDBACK, 0, 199);
@@ -282,12 +307,14 @@ export class SweepRepository {
             parsed.domainFields && typeof parsed.domainFields === "object"
               ? (parsed.domainFields as Record<string, unknown>)
               : {},
+          context: parsed.context ?? null,
         };
       } catch {
         return {
           wasAccepted: false,
           reviewerNote: null,
           domainFields: {},
+          context: null,
         };
       }
     });

@@ -108,8 +108,7 @@ Goal: close the remaining correctness and regression gaps.
 
 Scope:
 
-- Sweep feedback reproducibility payload.
-- `NanoSweepService` nullable/optional metrics.
+- Sweep feedback provenance: source audit cycle, model, provider.
 - Guardrail docs/tests.
 - Coverage policy, Vitest alias drift, CI coverage artifacts.
 - e2e smoke coverage, db-schema fresh-PG smoke, migration round-trip, strategic
@@ -137,7 +136,6 @@ Scope:
   `packages/cli/src/boot.ts`, remove unnecessary heavy CLI infra deps, and add a
   CLI arch-guard.
 - Planner-bias follow-ups and seed enrichment.
-- SGP4 cache LRU.
 - PG read-view/function follow-ups.
 - Skill prompt cleanup and SSE browser sanity check.
 - Broaden targeted Sweep auto-runs beyond the narrow `operator_country` path.
@@ -189,7 +187,6 @@ section when draining old review notes into the sprint roadmap.
 - Bundle size warning -> Sprint 7 remaining bundle split and lazy route
   follow-ups. The Fish `/fish` route and 3D manual chunks are already done.
 - Zustand drawer concern -> Sprint 7 and "Shared drawer routing review".
-- SGP4 cache -> Sprint 7 and "SGP4 cache LRU".
 - FindingReadout / FindingsPanel duplication -> Sprint 7 and "Finding card
   extraction trigger".
 - REPL follow-up gaps -> Sprint 7, "Live browser SSE sanity check", and
@@ -256,9 +253,6 @@ section when draining old review notes into the sprint roadmap.
       cross-feature `drawerId` used by Ops, Thalamus, and Sweep. Decide whether
       drawer state should become route-driven for back/forward/deep-link support,
       or split into per-feature drawers behind a route-level state machine.
-- [ ] SGP4 cache LRU - `apps/console/src/adapters/propagator/sgp4.ts`
-      still keeps `satrecByLine1` in an unbounded `Map`; add a small LRU
-      (10,000 entries is ample).
 - [ ] Finding card extraction trigger - `FindingReadout` and `FindingsPanel`
       still duplicate outer card chrome around severity, evidence, and decision
       footer. Keep feature-specific shells for now; extract a presentational
@@ -314,13 +308,11 @@ DONE; only open candidates remain below.
 
 ## Runtime Hardening Still Open
 
-- [ ] Sweep feedback payload - `SuggestionFeedbackRow` still stores only
-      `wasAccepted`, `reviewerNote`, and `domainFields`. Add reproducibility
-      context: suggestion id, domain, resolution payload/status, created/reviewed
-      timestamps, source run, model/provider when available.
-- [ ] `NanoSweepService` metrics - `totalCalls`, `successCalls`, and
-      `estimatedCost` are still zero-filled when provider metrics are unknown.
-      Use nullable/optional fields so dashboards do not read "unknown" as zero.
+- [ ] Sweep feedback provenance - `SuggestionFeedbackContext` has no audit
+      cycle id, model, or provider because suggestions do not store them at
+      insert time. Record them in `insertGeneric` first, then copy them over.
+- [ ] Nano audit cost - `estimatedCost` stays `null` for LLM audits because
+      `NanoResponse` carries no token usage.
 - [ ] Guardrail docs - the sanitizer is regex/heuristic based. Comments/tests
       should describe it as heuristic sanitization, not comprehensive prompt
       injection protection.

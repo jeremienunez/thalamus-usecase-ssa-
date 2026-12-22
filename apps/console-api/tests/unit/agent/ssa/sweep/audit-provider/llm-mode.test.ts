@@ -110,14 +110,21 @@ describe("SsaAuditProvider LLM mode", () => {
       }),
     });
 
+    const reportUsage = vi.fn();
     const result = await provider.runAudit({
       cycleId: "c",
       mode: "default",
       limit: 100,
+      reportUsage,
     });
 
     expect(result).toHaveLength(1);
     expect(result[0]!.domainFields.title).toBe("LLM finding");
+    expect(reportUsage).toHaveBeenCalledWith({
+      totalCalls: 2,
+      successCalls: 1,
+      estimatedCost: null,
+    });
   });
 
   it("briefing mode forces category=briefing_angle, severity=info, affectedSatellites=0", async () => {
