@@ -40,9 +40,13 @@ redis-cli: ## Open redis-cli shell
 ##@ Schema
 # ── Schema ───────────────────────────────────────────────────────────────────
 
+# Same runner as CI and the production migration job. `drizzle-kit push` cannot
+# replace it: it skips the raw SQL files (enum prelude, functions, views).
+DATABASE_URL ?= postgres://thalamus:thalamus@localhost:5433/thalamus
+
 .PHONY: migrate
-migrate: ## Apply Drizzle migrations (generates if none exist yet)
-	pnpm --filter @interview/db-schema drizzle-kit push
+migrate: ## Apply every migration, raw SQL included (idempotent)
+	DATABASE_URL="$(DATABASE_URL)" pnpm tsx scripts/test-db-migrate.ts
 
 .PHONY: migrate-generate
 migrate-generate: ## Generate a new migration from the current schema

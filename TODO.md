@@ -137,7 +137,6 @@ Scope:
   `packages/cli/src/boot.ts`, remove unnecessary heavy CLI infra deps, and add a
   CLI arch-guard.
 - Planner-bias follow-ups and seed enrichment.
-- Env key documentation.
 - SGP4 cache LRU.
 - PG read-view/function follow-ups.
 - Skill prompt cleanup and SSE browser sanity check.
@@ -243,9 +242,10 @@ section when draining old review notes into the sprint roadmap.
 - [ ] Tier 2 planner-bias fix - bucketed catalog + few-shots in the planner
       prompt if the current description rewrite proves insufficient after live
       testing.
-- [ ] Env keys - document `MINIMAX_API_KEY`, `MINIMAX_API_URL`,
-      `MINIMAX_MODEL`, `LOCAL_LLM_URL`, and `LOCAL_LLM_MODEL` in
-      `.env.example`.
+- [ ] Kubernetes env keys - `infra/k8s/configmap.yaml` and
+      `infra/k8s/secret.example.yaml` still set `OLLAMA_BASE_URL`,
+      `OLLAMA_MODEL`, and `PERPLEXITY_API_KEY`, which no code reads. Replace
+      them with the `LOCAL_LLM_*` / `MINIMAX_*` keys the deployment needs.
 - [ ] Bundle split follow-up - Fish `/fish` lazy loading and 3D manual chunks
       are done. Finish any remaining per-mode manual chunks and lazy TanStack
       Router file routes outside the Fish operator surface.

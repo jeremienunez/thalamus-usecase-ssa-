@@ -195,11 +195,13 @@ Specialized commands remain available for local iteration:
 
 ```bash
 pnpm install
+cp .env.example .env # loaded by console-api, the sim workers and the CLI
 pnpm -r typecheck   # all packages
 pnpm typecheck:strict # strict shared/db-schema gate
 pnpm test:policy    # structural test contract (no todo/skip/vague placeholders)
 pnpm test           # vitest workspace (unit / integration / e2e)
 
+make demo           # Postgres + Redis (Docker), migrations, ~500 satellites from CelesTrak
 make console        # Palantir-style operator UI on :5173 (+ console-api :4000)
 ```
 
