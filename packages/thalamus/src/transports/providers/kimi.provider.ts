@@ -1,8 +1,9 @@
 /**
  * KimiProvider — Moonshot Kimi K2 chat completions (primary).
  *
- * Owns its own global rate limiter (2s min spacing) — Kimi-specific concern,
- * not cross-provider policy, so it lives here rather than on the orchestrator.
+ * Owns its own rate limiter (2s min spacing per endpoint + API key) —
+ * Kimi-specific concern, not cross-provider policy, so it lives here rather
+ * than on the orchestrator.
  * Logs fabrication signals observed in `reasoning_content`.
  */
 
@@ -11,19 +12,25 @@ import {
   getEnrichmentConfig,
   getEnrichmentConfigSnapshot,
 } from "../../config/enrichment";
-import { abortableDelay, throwIfAborted } from "../abort";
+import { throwIfAborted } from "../abort";
+import { MinIntervalLimiter } from "../min-interval-limiter";
 import { stripThinkingChannels } from "./strip-thinking";
 import type { LlmProvider, LlmProviderCallOpts } from "./types";
 
 const logger = createLogger("llm-provider-kimi");
 
+const KIMI_MIN_INTERVAL_MS = 2000;
+
+/** Shared by every KimiProvider, so instances cannot out-run each other. */
+const sharedKimiLimiter = new MinIntervalLimiter(KIMI_MIN_INTERVAL_MS);
+
 export class KimiProvider implements LlmProvider {
   readonly name = "kimi" as const;
   private config = getEnrichmentConfigSnapshot();
 
-  /** Global rate limiter — minimum ms between Kimi calls (Kimi-specific). */
-  private static lastKimiCallMs = 0;
-  private static readonly KIMI_MIN_INTERVAL_MS = 2000;
+  constructor(
+    private readonly limiter: MinIntervalLimiter = sharedKimiLimiter,
+  ) {}
 
   async refreshConfig(): Promise<void> {
     this.config = await getEnrichmentConfig();
@@ -42,16 +49,7 @@ export class KimiProvider implements LlmProvider {
     await this.refreshConfig();
     throwIfAborted(opts.signal);
     const config = this.config;
-    // Global rate limiter — wait if we're calling too fast
-    const now = Date.now();
-    const elapsed = now - KimiProvider.lastKimiCallMs;
-    if (elapsed < KimiProvider.KIMI_MIN_INTERVAL_MS) {
-      await abortableDelay(
-        KimiProvider.KIMI_MIN_INTERVAL_MS - elapsed,
-        opts.signal,
-      );
-    }
-    KimiProvider.lastKimiCallMs = Date.now();
+    await this.limiter.acquire(`${config.url}|${config.apiKey}`, opts.signal);
 
     const messages: Array<Record<string, unknown>> = [
       { role: "system", content: systemPrompt },

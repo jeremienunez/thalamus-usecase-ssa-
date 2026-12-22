@@ -21,6 +21,10 @@ export interface SweepListProvider {
  * Thin orchestrator: owns the `MissionState` + timer, delegates planning
  * to `SweepTaskPlanner` and per-task execution to `MissionTaskWorker`.
  * Keeps only cursor advance, counter bookkeeping, and public state view.
+ *
+ * Each run owns its own `MissionState`: a tick only ever writes to the state
+ * it was scheduled for, so a task that outlives `stop()` cannot touch the
+ * counters of the next run.
  */
 export class MissionService {
   private state: MissionState = {
@@ -33,8 +37,12 @@ export class MissionService {
     errorCount: 0,
     cursor: 0,
     timer: null,
-    busy: false,
   };
+  /** Bumped by every start and stop; planning that ends stale is dropped. */
+  private generation = 0;
+  private planning = false;
+  /** Shared by all runs, so two runs never execute tasks side by side. */
+  private taskInFlight = false;
 
   constructor(
     private readonly planner: SweepTaskPlanner,
@@ -54,20 +62,24 @@ export class MissionService {
     alreadyRunning?: boolean;
     state: ReturnType<MissionService["publicState"]>;
   }> {
-    if (this.state.running)
+    if (this.state.running || this.planning)
       return { ok: true, alreadyRunning: true, state: this.publicState() };
-    // Controller-side MissionStartBodySchema already clamps to [1, 20]. We
-    // still allow `undefined` for programmatic callers without a schema.
-    const cap = opts.maxSatsPerSuggestion ?? MAX_SATS_PER_SUGGESTION;
-    const listing = await this.sweepRepo.list({ reviewed: false, limit: 300 });
-    const tasks = await this.planner.buildTasks(
-      listing.rows
-        .map(toSweepListRow)
-        .filter((row): row is SweepListRow => row !== null),
-      cap,
-    );
+    const generation = ++this.generation;
+    this.planning = true;
+    let tasks: MissionTask[];
+    try {
+      // Controller-side MissionStartBodySchema already clamps to [1, 20]. We
+      // still allow `undefined` for programmatic callers without a schema.
+      tasks = await this.planTasks(
+        opts.maxSatsPerSuggestion ?? MAX_SATS_PER_SUGGESTION,
+      );
+    } finally {
+      if (generation === this.generation) this.planning = false;
+    }
+    if (generation !== this.generation)
+      return { ok: true, state: this.publicState() };
 
-    this.state = {
+    const state: MissionState = {
       running: true,
       startedAt: new Date().toISOString(),
       tasks,
@@ -76,52 +88,63 @@ export class MissionService {
       unobtainableCount: 0,
       errorCount: 0,
       cursor: 0,
-      busy: false,
-      timer: setInterval(() => {
-        void this.tick();
-      }, TICK_INTERVAL_MS),
+      timer: null,
     };
-    void this.tick();
+    state.timer = setInterval(() => {
+      void this.tick(state);
+    }, TICK_INTERVAL_MS);
+    this.state = state;
+    void this.tick(state);
     return { ok: true, state: this.publicState() };
   }
 
   stop(): { ok: true; state: ReturnType<MissionService["publicState"]> } {
-    if (this.state.timer) clearInterval(this.state.timer);
-    this.state.timer = null;
-    this.state.running = false;
+    this.generation++;
+    this.planning = false;
+    this.finish(this.state);
     return { ok: true, state: this.publicState() };
   }
 
-  private async tick(): Promise<void> {
-    if (this.state.busy || !this.state.running) return;
-    if (this.state.cursor >= this.state.tasks.length) {
-      this.state.running = false;
-      if (this.state.timer) clearInterval(this.state.timer);
-      this.state.timer = null;
+  private async planTasks(cap: number): Promise<MissionTask[]> {
+    const listing = await this.sweepRepo.list({ reviewed: false, limit: 300 });
+    return this.planner.buildTasks(
+      listing.rows
+        .map(toSweepListRow)
+        .filter((row): row is SweepListRow => row !== null),
+      cap,
+    );
+  }
+
+  private finish(state: MissionState): void {
+    if (state.timer) clearInterval(state.timer);
+    state.timer = null;
+    state.running = false;
+  }
+
+  private async tick(state: MissionState): Promise<void> {
+    if (this.taskInFlight || !state.running) return;
+    if (state.cursor >= state.tasks.length) {
+      this.finish(state);
       return;
     }
-    this.state.busy = true;
-    const task: MissionTask = this.state.tasks[this.state.cursor]!;
-    this.state.cursor++;
+    this.taskInFlight = true;
+    const task: MissionTask = state.tasks[state.cursor]!;
+    state.cursor++;
     try {
       await this.worker.runTask(task);
-      this.state.completedCount++;
-      if (task.status === "filled") this.state.filledCount++;
-      else if (task.status === "unobtainable") this.state.unobtainableCount++;
-      else if (task.status === "error") this.state.errorCount++;
+      state.completedCount++;
+      if (task.status === "filled") state.filledCount++;
+      else if (task.status === "unobtainable") state.unobtainableCount++;
+      else if (task.status === "error") state.errorCount++;
     } catch (err) {
-      this.state.errorCount++;
+      state.errorCount++;
       this.logger.error(
         { err, suggestionId: task.suggestionId, satelliteId: task.satelliteId },
         "mission tick: runTask failed",
       );
     } finally {
-      this.state.busy = false;
-      if (this.state.cursor >= this.state.tasks.length) {
-        this.state.running = false;
-        if (this.state.timer) clearInterval(this.state.timer);
-        this.state.timer = null;
-      }
+      this.taskInFlight = false;
+      if (state.cursor >= state.tasks.length) this.finish(state);
     }
   }
 }

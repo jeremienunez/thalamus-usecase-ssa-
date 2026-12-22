@@ -25,7 +25,6 @@ export type MissionState = {
   errorCount: number;
   cursor: number;
   timer: NodeJS.Timeout | null;
-  busy: boolean;
 };
 
 export type NanoResult = {
