@@ -416,6 +416,49 @@ describe("SweepRepository generic contract", () => {
     });
   });
 
+  it("records what the reviewer was looking at next to each decision", async () => {
+    const repo = makeRepo(true);
+    const id = await repo.insertGeneric({
+      domain: "example",
+      domainFields: sample,
+      resolutionPayload: '{"actions":[]}',
+      simSwarmId: "77",
+    });
+    await repo.review(id, false, "wrong subject");
+
+    const [feedback] = await repo.loadPastFeedback();
+    const reviewed = await repo.getGeneric(id);
+
+    expect(feedback).toMatchObject({
+      wasAccepted: false,
+      reviewerNote: "wrong subject",
+      domainFields: { title: "Missing payload" },
+    });
+    expect(feedback!.context).toEqual({
+      suggestionId: id,
+      domain: "example",
+      createdAt: reviewed!.createdAt,
+      reviewedAt: reviewed!.reviewedAt,
+      resolutionStatus: "pending",
+      resolutionPayload: '{"actions":[]}',
+      simSwarmId: "77",
+    });
+  });
+
+  it("reads feedback written before the context existed, and unreadable entries, with a null context", async () => {
+    const repo = makeRepo(true);
+    await redis.rpush(
+      "sweep:feedback",
+      JSON.stringify({ wasAccepted: true, reviewerNote: "ok", domainFields: {} }),
+      "{",
+    );
+
+    expect(await repo.loadPastFeedback()).toEqual([
+      { wasAccepted: true, reviewerNote: "ok", domainFields: {}, context: null },
+      { wasAccepted: false, reviewerNote: null, domainFields: {}, context: null },
+    ]);
+  });
+
   it("getGeneric returns null for an unknown id", async () => {
     const repo = makeRepo(true);
     expect(await repo.getGeneric("9999")).toBeNull();

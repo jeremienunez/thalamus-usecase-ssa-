@@ -108,8 +108,7 @@ Goal: close the remaining correctness and regression gaps.
 
 Scope:
 
-- Sweep feedback reproducibility payload.
-- `NanoSweepService` nullable/optional metrics.
+- Sweep feedback provenance: source audit cycle, model, provider.
 - Guardrail docs/tests.
 - Coverage policy, Vitest alias drift, CI coverage artifacts.
 - e2e smoke coverage, db-schema fresh-PG smoke, migration round-trip, strategic
@@ -314,13 +313,11 @@ DONE; only open candidates remain below.
 
 ## Runtime Hardening Still Open
 
-- [ ] Sweep feedback payload - `SuggestionFeedbackRow` still stores only
-      `wasAccepted`, `reviewerNote`, and `domainFields`. Add reproducibility
-      context: suggestion id, domain, resolution payload/status, created/reviewed
-      timestamps, source run, model/provider when available.
-- [ ] `NanoSweepService` metrics - `totalCalls`, `successCalls`, and
-      `estimatedCost` are still zero-filled when provider metrics are unknown.
-      Use nullable/optional fields so dashboards do not read "unknown" as zero.
+- [ ] Sweep feedback provenance - `SuggestionFeedbackContext` has no audit
+      cycle id, model, or provider because suggestions do not store them at
+      insert time. Record them in `insertGeneric` first, then copy them over.
+- [ ] Nano audit cost - `estimatedCost` stays `null` for LLM audits because
+      `NanoResponse` carries no token usage.
 - [ ] Guardrail docs - the sanitizer is regex/heuristic based. Comments/tests
       should describe it as heuristic sanitization, not comprehensive prompt
       injection protection.

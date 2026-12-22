@@ -27,6 +27,12 @@ Sister files: [TODO.md](TODO.md) (open), [TO-REVIEW.md](TO-REVIEW.md) (partial).
       `drizzle-kit push` failed on an empty database (`type "cycle_trigger" does
       not exist`). `.env.example` names the file the start scripts load and only
       lists variables the code reads, `MINIMAX_*` and `LOCAL_LLM_*` included.
+- [x] **`NanoSweepService` metrics are measured or null.** The audit provider
+      reports its usage through `AuditCycleContext.reportUsage`; unknown values
+      are `null`, and the deterministic null-scan reports a measured zero.
+- [x] **Sweep feedback keeps its context.** Each entry stores the suggestion
+      id, domain, timestamps, resolution status/payload, and sim swarm id.
+      Entries written earlier read back with a `null` context.
 
 ---
 
