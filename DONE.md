@@ -23,6 +23,10 @@ Sister files: [TODO.md](TODO.md) (open), [TO-REVIEW.md](TO-REVIEW.md) (partial).
       `bigint` (12.5, -3, an already rounded number, free text) become the
       unresolved id `0` instead of reaching `BigInt()`, which used to throw at
       the end of the cycle.
+- [x] **A clean clone starts.** `make migrate` uses the migration runner of CI:
+      `drizzle-kit push` failed on an empty database (`type "cycle_trigger" does
+      not exist`). `.env.example` names the file the start scripts load and only
+      lists variables the code reads, `MINIMAX_*` and `LOCAL_LLM_*` included.
 
 ---
 
