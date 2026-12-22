@@ -191,10 +191,10 @@ function ReadoutBody({
               >
                 <span className="mono text-nano uppercase tracking-widest text-dim">
                   {entityKind(eid)}
-                </span>
+                </span>{" "}
                 <span className="mono text-caption text-primary">
                   {eid.replace(/^[a-z]+:/, "")}
-                </span>
+                </span>{" "}
                 {onFocusEntity && (
                   <span className="ml-auto mono text-nano text-dim opacity-0 transition-opacity group-hover:opacity-100">
                     focus →
