@@ -7,6 +7,20 @@ Sister files: [TODO.md](TODO.md) (open), [TO-REVIEW.md](TO-REVIEW.md) (partial).
 
 ---
 
+## Runtime hardening closures - 2026-12-22
+
+- [x] **`MissionService` start/stop race closed.** Every start and stop bumps a
+      generation counter, so two overlapping starts plan one mission and a
+      `stop()` during planning is honoured. Each run owns its `MissionState`,
+      and one task at most runs across runs: a task that outlives `stop()` no
+      longer changes the counters of the next mission.
+- [x] **Kimi limiter is a keyed queue.** `MinIntervalLimiter` spaces calls per
+      endpoint + API key in arrival order. The previous static timestamp let
+      concurrent callers sleep for the same delay and leave together. An aborted
+      caller rejects at once and gives its turn up.
+
+---
+
 ## Sprint closures - 2026-04-25
 
 ### Sprint 0 - Spec gate implementation

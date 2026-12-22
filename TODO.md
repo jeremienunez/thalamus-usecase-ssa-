@@ -111,7 +111,6 @@ Scope:
 - Safe entity IDs.
 - Sweep feedback reproducibility payload.
 - `NanoSweepService` nullable/optional metrics.
-- Kimi limiter/queue policy.
 - Guardrail docs/tests.
 - Coverage policy, Vitest alias drift, CI coverage artifacts.
 - e2e smoke coverage, db-schema fresh-PG smoke, migration round-trip, strategic
@@ -144,7 +143,7 @@ Scope:
 - PG read-view/function follow-ups.
 - Skill prompt cleanup and SSE browser sanity check.
 - Broaden targeted Sweep auto-runs beyond the narrow `operator_country` path.
-- MissionService generation counter and user-triggered Thalamus budget decision.
+- User-triggered Thalamus budget decision.
 - Docs/CLI/observability tasks and domain follow-ups.
 
 Exit checks:
@@ -286,8 +285,6 @@ section when draining old review notes into the sprint roadmap.
 - [ ] Keep the kernel generic as follow-up logic expands. Extend generic
       contracts only; keep SSA policy/execution in the app pack unless a second
       pack needs the same semantics.
-- [ ] `MissionService` start/stop race - add a generation counter to prevent
-      concurrent ticks from rapid start/stop cycles.
 - [ ] User-triggered Thalamus budget - decide whether to bump user-cycle
       `maxCost` to `$0.25`. Defaults still cap deep budgets at `0.1`; runtime
       config can override, but the default policy has not changed.
@@ -329,9 +326,6 @@ DONE; only open candidates remain below.
 - [ ] `NanoSweepService` metrics - `totalCalls`, `successCalls`, and
       `estimatedCost` are still zero-filled when provider metrics are unknown.
       Use nullable/optional fields so dashboards do not read "unknown" as zero.
-- [ ] Kimi rate limiter - `KimiProvider` still uses a static 2s global spacing.
-      Replace with a provider/API-key scoped limiter or queue if concurrency
-      becomes material.
 - [ ] Guardrail docs - the sanitizer is regex/heuristic based. Comments/tests
       should describe it as heuristic sanitization, not comprehensive prompt
       injection protection.

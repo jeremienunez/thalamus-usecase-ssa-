@@ -6,6 +6,7 @@ import {
 } from "@interview/shared/config";
 import { setThalamusTransportConfigProvider } from "../src/config/runtime-config";
 import { DeepSeekProvider } from "../src/transports/providers/deepseek.provider";
+import { MinIntervalLimiter } from "../src/transports/min-interval-limiter";
 import { KimiProvider } from "../src/transports/providers/kimi.provider";
 import { LocalProvider } from "../src/transports/providers/local.provider";
 import { MiniMaxProvider } from "../src/transports/providers/minimax.provider";
@@ -48,7 +49,6 @@ afterEach(() => {
   setThalamusTransportConfigProvider(
     new StaticConfigProvider(DEFAULT_THALAMUS_TRANSPORT_CONFIG),
   );
-  Reflect.set(KimiProvider, "lastKimiCallMs", 0);
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -207,10 +207,11 @@ describe("KimiProvider", () => {
     vi.stubGlobal("fetch", fetchMock);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-22T00:00:00Z"));
-    Reflect.set(KimiProvider, "lastKimiCallMs", Date.now());
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(2000));
 
     await provider.refreshConfig();
+    await provider.call("SYSTEM", "FIRST", {});
+    fetchMock.mockClear();
     const promise = provider.call("SYSTEM", "USER", {
       enableWebSearch: true,
       model: "kimi-thinking",
@@ -219,11 +220,14 @@ describe("KimiProvider", () => {
       thinking: false,
     });
 
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(1999);
+    const callsBeforeInterval = fetchMock.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(1);
 
     const result = await promise;
     const body = readBody(fetchMock);
 
+    expect(callsBeforeInterval).toBe(0);
     expect(provider.isEnabled()).toBe(true);
     expect(result).toBe("answer");
     expect(body).toMatchObject({
@@ -256,7 +260,7 @@ describe("KimiProvider", () => {
       }),
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(0));
 
     const result = await provider.call("SYSTEM", "USER", {
       thinking: true,
@@ -291,7 +295,7 @@ describe("KimiProvider", () => {
       }),
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(0));
 
     await expect(provider.call("SYSTEM", "USER", {})).resolves.toBe(
       "plain answer",
@@ -310,7 +314,7 @@ describe("KimiProvider", () => {
       }),
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(0));
 
     const result = await provider.call("SYSTEM", "USER", {});
     const body = readBody(fetchMock);
@@ -330,7 +334,7 @@ describe("KimiProvider", () => {
       text: async () => "rate limited",
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(0));
 
     await expect(provider.call("SYSTEM", "USER", {})).rejects.toThrow(
       "Kimi K2 API error 429: rate limited",
@@ -349,7 +353,7 @@ describe("KimiProvider", () => {
       }),
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(0));
     const controller = new AbortController();
 
     await provider.call("SYSTEM", "USER", { signal: controller.signal });
@@ -359,11 +363,40 @@ describe("KimiProvider", () => {
     });
   });
 
+  it("shares one limiter between instances that use the same endpoint and key", async () => {
+    setTransportConfig({
+      kimiApiUrl: "https://kimi.test/v1/chat/completions",
+      kimiApiKey: "sk-kimi-shared",
+    });
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: "ok" } }] }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.useFakeTimers();
+
+    const calls = Promise.all(
+      [new KimiProvider(), new KimiProvider(), new KimiProvider()].map(
+        (provider) => provider.call("SYSTEM", "USER", {}),
+      ),
+    );
+    const callsPerInterval: number[] = [];
+    await vi.advanceTimersByTimeAsync(0);
+    callsPerInterval.push(fetchMock.mock.calls.length);
+    await vi.advanceTimersByTimeAsync(2000);
+    callsPerInterval.push(fetchMock.mock.calls.length);
+    await vi.advanceTimersByTimeAsync(2000);
+    callsPerInterval.push(fetchMock.mock.calls.length);
+    await calls;
+
+    expect(callsPerInterval).toEqual([1, 2, 3]);
+  });
+
   it("reports disabled when no Kimi API key is configured", async () => {
     setTransportConfig({
       kimiApiKey: "",
     });
-    const provider = new KimiProvider();
+    const provider = new KimiProvider(new MinIntervalLimiter(0));
 
     await provider.refreshConfig();
 
