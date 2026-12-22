@@ -18,6 +18,7 @@ COPY packages/cli/package.json       packages/cli/
 COPY packages/db-schema/package.json packages/db-schema/
 COPY packages/shared/package.json    packages/shared/
 COPY packages/sweep/package.json     packages/sweep/
+COPY packages/temporal/package.json  packages/temporal/
 COPY packages/thalamus/package.json  packages/thalamus/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm fetch
@@ -28,6 +29,7 @@ COPY packages/cli       packages/cli
 COPY packages/db-schema packages/db-schema
 COPY packages/shared    packages/shared
 COPY packages/sweep     packages/sweep
+COPY packages/temporal  packages/temporal
 COPY packages/thalamus  packages/thalamus
 COPY apps/console-api   apps/console-api
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
