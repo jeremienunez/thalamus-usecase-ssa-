@@ -76,7 +76,7 @@ export function RegimeFilter({
                 !on && "opacity-40",
               )}
             >
-              <span className={clsx("label text-nano", tone)}>{label}</span>
+              <span className={clsx("label text-nano", tone)}>{label}</span>{" "}
               <span className="mono text-nano text-dim">
                 {counts[key] ?? 0}
               </span>

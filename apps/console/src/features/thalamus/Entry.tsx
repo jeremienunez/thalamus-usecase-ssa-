@@ -183,7 +183,7 @@ export function ThalamusEntry() {
                     className="h-1.5 w-1.5 shrink-0"
                     style={{ backgroundColor: ENTITY_COLOR[n.class] }}
                   />
-                  <span className="truncate text-caption text-primary">{n.label}</span>
+                  <span className="truncate text-caption text-primary">{n.label}</span>{" "}
                   <span className="ml-auto mono text-nano text-dim tabular-nums">
                     deg {n.degree}
                   </span>
@@ -236,11 +236,11 @@ export function ThalamusEntry() {
                           <div className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-caption text-primary">
                               {f.title}
-                            </span>
+                            </span>{" "}
                             <span className="mono text-nano text-dim">
                               F#{numeric} · {f.cortex}
                             </span>
-                          </div>
+                          </div>{" "}
                           <span className="mono shrink-0 text-nano text-numeric tabular-nums">
                             P{f.priority?.toString().padStart(2, "0") ?? "—"}
                           </span>
