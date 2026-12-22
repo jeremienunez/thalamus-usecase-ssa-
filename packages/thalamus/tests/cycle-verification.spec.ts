@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildCycleVerification,
 } from "../src/services/cycle-loop.service";
+import { normalizeFinding } from "../src/cortices/strategies/helpers";
+import type { CortexFinding } from "../src/cortices/types";
 import {
   ResearchFindingType,
   ResearchRelation,
@@ -32,12 +34,12 @@ describe("buildCycleVerification", () => {
           edges: [
             {
               entityType: "conjunction_event",
-              entityId: 41,
+              entityId: "41",
               relation: ResearchRelation.About,
             },
             {
               entityType: "satellite",
-              entityId: 7,
+              entityId: "7",
               relation: ResearchRelation.About,
             },
           ],
@@ -129,7 +131,7 @@ describe("buildCycleVerification", () => {
           edges: [
             {
               entityType: "satellite",
-              entityId: 15,
+              entityId: "15",
               relation: ResearchRelation.About,
             },
           ],
@@ -146,7 +148,7 @@ describe("buildCycleVerification", () => {
           edges: [
             {
               entityType: "satellite",
-              entityId: 15,
+              entityId: "15",
               relation: ResearchRelation.About,
             },
           ],
@@ -199,12 +201,12 @@ describe("buildCycleVerification", () => {
           edges: [
             {
               entityType: "satellite",
-              entityId: 15,
+              entityId: "15",
               relation: ResearchRelation.About,
             },
             {
               entityType: "operator",
-              entityId: 3,
+              entityId: "3",
               relation: ResearchRelation.About,
             },
           ],
@@ -298,6 +300,31 @@ describe("buildCycleVerification", () => {
       ],
       confidence: 0.81,
     });
+  });
+
+  it("closes the cycle when a cortex returned ids that are not database ids", () => {
+    const fromLlm = {
+      title: "Neutral operator note",
+      summary: "No action required.",
+      confidence: 0.9,
+      edges: [
+        { entityType: "satellite", entityId: 12.5 },
+        { entityType: "satellite", entityId: "9007199254740993" },
+      ],
+    } as Partial<CortexFinding>;
+
+    const verification = buildCycleVerification({
+      allFindings: [normalizeFinding(fromLlm, "strategist")],
+      finalReflexion: null,
+      lowConfidenceRounds: 0,
+      replanCount: 0,
+      stopReason: "completed",
+    });
+
+    expect(verification.targetHints.map((hint) => hint.entityId)).toEqual([
+      0n,
+      9007199254740993n,
+    ]);
   });
 
   it("clamps negative confidence to zero", () => {

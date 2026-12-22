@@ -84,7 +84,7 @@ function makeCortexFinding(): CortexFinding {
     edges: [
       {
         entityType: "satellite",
-        entityId: 4242,
+        entityId: "4242",
         relation: ResearchRelation.About,
         context: { labelled: true },
       },
