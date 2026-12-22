@@ -18,6 +18,11 @@ Sister files: [TODO.md](TODO.md) (open), [TO-REVIEW.md](TO-REVIEW.md) (partial).
       endpoint + API key in arrival order. The previous static timestamp let
       concurrent callers sleep for the same delay and leave together. An aborted
       caller rejects at once and gives its turn up.
+- [x] **Finding edge ids are 64-bit safe.** `normalizeFinding` keeps ids as
+      validated decimal strings. Ids that are not a representable Postgres
+      `bigint` (12.5, -3, an already rounded number, free text) become the
+      unresolved id `0` instead of reaching `BigInt()`, which used to throw at
+      the end of the cycle.
 
 ---
 

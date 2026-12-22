@@ -52,7 +52,8 @@ export interface CortexFinding {
   dedupKey?: string;
   edges: Array<{
     entityType: string;
-    entityId: number;
+    /** Decimal string of a 64-bit database id; "0" when unresolved. */
+    entityId: string;
     relation: ResearchRelation;
     context?: Record<string, unknown>;
   }>;

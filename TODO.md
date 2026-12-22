@@ -108,7 +108,6 @@ Goal: close the remaining correctness and regression gaps.
 
 Scope:
 
-- Safe entity IDs.
 - Sweep feedback reproducibility payload.
 - `NanoSweepService` nullable/optional metrics.
 - Guardrail docs/tests.
@@ -315,10 +314,6 @@ DONE; only open candidates remain below.
 
 ## Runtime Hardening Still Open
 
-- [ ] Safe entity IDs - `packages/thalamus/src/cortices/strategies/helpers.ts`
-      still normalizes finding edge IDs with `Number(e.entityId) || 0`.
-      Preserve large DB IDs as validated decimal strings or `bigint` to avoid
-      precision loss.
 - [ ] Sweep feedback payload - `SuggestionFeedbackRow` still stores only
       `wasAccepted`, `reviewerNote`, and `domainFields`. Add reproducibility
       context: suggestion id, domain, resolution payload/status, created/reviewed

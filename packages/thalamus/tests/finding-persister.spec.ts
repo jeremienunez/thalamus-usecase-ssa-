@@ -37,7 +37,7 @@ function makeFinding(
     edges: [
       {
         entityType: "satellite",
-        entityId: 7,
+        entityId: "7",
         relation: ResearchRelation.About,
         context: { source: "fixture" },
       },
@@ -158,7 +158,7 @@ describe("FindingPersister.persist", () => {
           edges: [
             {
               entityType: "payload",
-              entityId: 12,
+              entityId: "12",
               relation: ResearchRelation.About,
               context: { lane: "leo" },
             },
@@ -209,7 +209,7 @@ describe("FindingPersister.persist", () => {
           edges: [
             {
               entityType: "payload",
-              entityId: 33,
+              entityId: "33",
               relation: ResearchRelation.About,
             },
           ],
@@ -255,7 +255,7 @@ describe("FindingPersister.persist", () => {
           edges: [
             {
               entityType: "should",
-              entityId: 999,
+              entityId: "999",
               relation: ResearchRelation.RelatedTo,
             },
           ],

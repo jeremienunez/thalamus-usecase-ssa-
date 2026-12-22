@@ -163,7 +163,7 @@ describe("SPEC-TH-003 AC-1 / AC-3 — nominal execution normalises findings", ()
         edges: [
           {
             entityType: "satellite",
-            entityId: 42,
+            entityId: "42",
             relation: ResearchRelation.About,
           },
         ],

@@ -48,3 +48,43 @@ describe("normalizeFinding numeric coercion", () => {
     expect(out.sourceCortex).toBe("test_cortex");
   });
 });
+
+describe("normalizeFinding edge entity ids", () => {
+  function edgeId(entityId: unknown): string {
+    const out = normalize({
+      edges: [{ entityType: "satellite", entityId, relation: "about" }],
+    });
+    return out.edges[0]!.entityId;
+  }
+
+  it("keeps ids above Number.MAX_SAFE_INTEGER digit for digit", () => {
+    expect(edgeId("9007199254740993")).toBe("9007199254740993");
+    expect(edgeId("9223372036854775807")).toBe("9223372036854775807");
+    expect(edgeId(9007199254740993n)).toBe("9007199254740993");
+  });
+
+  it("returns canonical decimal strings for ordinary ids", () => {
+    expect(edgeId(25544)).toBe("25544");
+    expect(edgeId(" 025544 ")).toBe("25544");
+  });
+
+  it("marks an id as unresolved when it is not a representable database id", () => {
+    const invalid = [
+      12.5,
+      "12.5",
+      -3,
+      "-3",
+      "1e3",
+      "NORAD 25544",
+      "",
+      null,
+      undefined,
+      Number.NaN,
+      Number.MAX_SAFE_INTEGER + 2,
+      "9223372036854775808",
+      { id: 1 },
+    ];
+
+    expect(invalid.map(edgeId)).toEqual(invalid.map(() => "0"));
+  });
+});
