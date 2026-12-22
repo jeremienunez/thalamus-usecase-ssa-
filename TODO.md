@@ -136,7 +136,6 @@ Scope:
   `packages/cli/src/boot.ts`, remove unnecessary heavy CLI infra deps, and add a
   CLI arch-guard.
 - Planner-bias follow-ups and seed enrichment.
-- SGP4 cache LRU.
 - PG read-view/function follow-ups.
 - Skill prompt cleanup and SSE browser sanity check.
 - Broaden targeted Sweep auto-runs beyond the narrow `operator_country` path.
@@ -188,7 +187,6 @@ section when draining old review notes into the sprint roadmap.
 - Bundle size warning -> Sprint 7 remaining bundle split and lazy route
   follow-ups. The Fish `/fish` route and 3D manual chunks are already done.
 - Zustand drawer concern -> Sprint 7 and "Shared drawer routing review".
-- SGP4 cache -> Sprint 7 and "SGP4 cache LRU".
 - FindingReadout / FindingsPanel duplication -> Sprint 7 and "Finding card
   extraction trigger".
 - REPL follow-up gaps -> Sprint 7, "Live browser SSE sanity check", and
@@ -255,9 +253,6 @@ section when draining old review notes into the sprint roadmap.
       cross-feature `drawerId` used by Ops, Thalamus, and Sweep. Decide whether
       drawer state should become route-driven for back/forward/deep-link support,
       or split into per-feature drawers behind a route-level state machine.
-- [ ] SGP4 cache LRU - `apps/console/src/adapters/propagator/sgp4.ts`
-      still keeps `satrecByLine1` in an unbounded `Map`; add a small LRU
-      (10,000 entries is ample).
 - [ ] Finding card extraction trigger - `FindingReadout` and `FindingsPanel`
       still duplicate outer card chrome around severity, evidence, and decision
       footer. Keep feature-specific shells for now; extract a presentational

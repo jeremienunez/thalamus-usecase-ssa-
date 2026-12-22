@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import * as satelliteJs from "satellite.js";
 import type { SatelliteDto } from "@/dto/http";
+import { LruMap } from "@/shared/util/lru-map";
 
 /** Earth radius in km (scene uses km → units / 1000 for display). */
 export const EARTH_KM = 6378.137;
@@ -113,7 +114,16 @@ export function satellitePositionAt(
   return satellitePosition(s, dtSec, out);
 }
 
-const satrecByLine1 = new Map<string, satelliteJs.SatRec | null>();
+/**
+ * Parsed TLEs, keyed by line 1. Every TLE refresh brings new line-1 strings,
+ * so the cache has to be bounded. The capacity must stay above the number of
+ * satellites drawn per frame (the API returns 5,000 at most): a smaller one
+ * would re-parse every TLE on every frame.
+ */
+const SATREC_CACHE_CAPACITY = 10_000;
+const satrecByLine1 = new LruMap<string, satelliteJs.SatRec | null>(
+  SATREC_CACHE_CAPACITY,
+);
 
 /**
  * Real-time SGP4/SDP4 propagation from TLE line1/line2 when available,

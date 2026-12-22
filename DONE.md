@@ -33,6 +33,8 @@ Sister files: [TODO.md](TODO.md) (open), [TO-REVIEW.md](TO-REVIEW.md) (partial).
 - [x] **Sweep feedback keeps its context.** Each entry stores the suggestion
       id, domain, timestamps, resolution status/payload, and sim swarm id.
       Entries written earlier read back with a `null` context.
+- [x] **SGP4 cache is bounded.** `satrecByLine1` is an `LruMap` of 10,000
+      entries, twice the 5,000 satellites `/api/satellites` can return.
 
 ---
 
